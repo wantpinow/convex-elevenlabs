@@ -24,11 +24,25 @@ import type { FunctionReference } from "convex/server";
 export type ComponentApi<Name extends string | undefined = string | undefined> =
   {
     lib: {
-      transcribeAudio: FunctionReference<
+      completeJob: FunctionReference<
+        "mutation",
+        "internal",
+        { transcriptionId: string },
+        any,
+        Name
+      >;
+      failJob: FunctionReference<
+        "mutation",
+        "internal",
+        { error: string; transcriptionId: string },
+        any,
+        Name
+      >;
+      startTranscription: FunctionReference<
         "action",
         "internal",
-        { apiKey: string; diarize?: boolean; url: string },
-        any,
+        { apiKey: string; diarize?: boolean; url: string; webhookId: string },
+        { jobId: string; requestId: string; transcriptionId: string },
         Name
       >;
     };

@@ -4,7 +4,7 @@ import { api } from "../convex/_generated/api";
 import { useState } from "react";
 
 function App() {
-  const transcribe = useAction(api.elevenlabs.transcribe);
+  const startTranscription = useAction(api.elevenlabs.startTranscription);
   const [url, setUrl] = useState("");
   const [result, setResult] = useState<object | null>(null);
   const [loading, setLoading] = useState(false);
@@ -12,9 +12,13 @@ function App() {
   const handleTranscribe = async () => {
     if (!url.trim()) return;
     setLoading(true);
+    setResult(null);
     try {
-      const response = await transcribe({ url });
-      setResult(response);
+      const response = await startTranscription({ url });
+      setResult({
+        message: "Transcription started! Check console for webhook callback.",
+        ...response,
+      });
     } catch (error) {
       setResult({ error: String(error) });
     } finally {
@@ -35,8 +39,10 @@ function App() {
             placeholder="Enter audio URL"
             style={{ marginRight: "0.5rem", padding: "0.5rem", width: "70%" }}
           />
+        </div>
+        <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
           <button onClick={handleTranscribe} disabled={loading}>
-            {loading ? "Transcribing..." : "Transcribe"}
+            {loading ? "Processing..." : "Start Transcription"}
           </button>
         </div>
         {result && (
@@ -47,14 +53,18 @@ function App() {
               padding: "1rem",
               borderRadius: "8px",
               overflow: "auto",
+              maxHeight: "400px",
             }}
           >
             {JSON.stringify(result, null, 2)}
           </pre>
         )}
+        <p style={{ fontSize: "0.9rem", color: "#666" }}>
+          Transcription runs asynchronously. Results are delivered via webhook.
+        </p>
         <p>
-          See <code>example/convex/elevenlabs.ts</code> for how to use this
-          component
+          See <code>example/convex/elevenlabs.ts</code> and{" "}
+          <code>example/convex/http.ts</code> for implementation.
         </p>
       </div>
     </>

@@ -144,3 +144,15 @@ Run the example:
 npm i
 npm run dev
 ```
+
+##### WIP
+
+Elevenlabs setup:
+
+1. setup code
+2. Setup webhook on Elevenlabs to
+   https://{project-slug}.convex.site/elevenlabs/webhook, check "Transcription
+   completed" event:
+
+- Save Webhook ID and Webhook Secret to ELEVENLABS_WEBHOOK_SECRET,
+  ELEVENLABS_WEBHOOK_ID

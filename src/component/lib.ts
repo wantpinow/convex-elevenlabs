@@ -50,17 +50,50 @@ export const startTranscription = action({
     jobId: v.string(),
   }),
   handler: async (ctx, args) => {
+    const opts = args.options;
     const response = (await elevenlabsRequest(args.apiKey, "/speech-to-text", {
       model_id: args.modelId,
       cloud_storage_url: args.url,
       webhook: "true",
       webhook_id: args.webhookId,
       // options, stringified
-      ...(args.options.metadata !== undefined && {
-        webhook_metadata: JSON.stringify(args.options.metadata),
+      ...(opts.languageCode !== undefined && {
+        language_code: opts.languageCode,
       }),
-      ...(args.options.diarize !== undefined && {
-        diarize: String(args.options.diarize),
+      ...(opts.tagAudioEvents !== undefined && {
+        tag_audio_events: String(opts.tagAudioEvents),
+      }),
+      ...(opts.numSpeakers !== undefined && {
+        num_speakers: String(opts.numSpeakers),
+      }),
+      ...(opts.timestampsGranularity !== undefined && {
+        timestamps_granularity: opts.timestampsGranularity,
+      }),
+      ...(opts.diarize !== undefined && {
+        diarize: String(opts.diarize),
+      }),
+      ...(opts.diarizationThreshold !== undefined && {
+        diarization_threshold: String(opts.diarizationThreshold),
+      }),
+      ...(opts.temperature !== undefined && {
+        temperature: String(opts.temperature),
+      }),
+      ...(opts.seed !== undefined && {
+        seed: String(opts.seed),
+      }),
+      ...(opts.useMultiChannel !== undefined && {
+        use_multi_channel: String(opts.useMultiChannel),
+      }),
+      ...(opts.entityDetection !== undefined && {
+        entity_detection: Array.isArray(opts.entityDetection)
+          ? JSON.stringify(opts.entityDetection)
+          : opts.entityDetection,
+      }),
+      ...(opts.keyterms !== undefined && {
+        keyterms: JSON.stringify(opts.keyterms),
+      }),
+      ...(opts.metadata !== undefined && {
+        webhook_metadata: JSON.stringify(opts.metadata),
       }),
     })) as SpeechToTextWebhookResponseModel;
 

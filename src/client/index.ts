@@ -17,7 +17,7 @@ import {
 } from "../validators.js";
 
 export type TranscriptionCallbackPayloadCompleted<
-  T extends Record<string, unknown> | null = null,
+  T extends Record<string, unknown> | undefined = undefined,
 > = {
   status: "completed";
   job: CompletedJob;
@@ -31,7 +31,7 @@ export type TranscriptionCallbackPayloadFailed = {
 };
 
 export class ElevenLabs<
-  WebhookMetadata extends Record<string, unknown> | null = null,
+  WebhookMetadata extends Record<string, unknown> | undefined = undefined,
 > {
   private readonly apiKey: string;
   private readonly webhookSecret: string;

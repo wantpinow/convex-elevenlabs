@@ -51,7 +51,29 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         {
           apiKey: string;
           modelId: "scribe_v1" | "scribe_v2";
-          options: { diarize?: boolean; metadata: any };
+          options: {
+            diarizationThreshold?: number;
+            diarize?: boolean;
+            entityDetection?:
+              | "all"
+              | "pii"
+              | "phi"
+              | "pci"
+              | "other"
+              | "offensive_language"
+              | Array<
+                  "all" | "pii" | "phi" | "pci" | "other" | "offensive_language"
+                >;
+            keyterms?: Array<string>;
+            languageCode?: string;
+            metadata?: any;
+            numSpeakers?: number;
+            seed?: number;
+            tagAudioEvents?: boolean;
+            temperature?: number;
+            timestampsGranularity?: "none" | "word" | "character";
+            useMultiChannel?: boolean;
+          };
           url: string;
           webhookId: string;
         },

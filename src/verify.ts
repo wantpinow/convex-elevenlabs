@@ -58,8 +58,9 @@ function toArrayBufferStrict(
     return bytesToArrayBuffer(new Uint8Array(data));
   }
   // Fallback: treat as bytes
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return bytesToArrayBuffer(new Uint8Array(data as any));
+  return bytesToArrayBuffer(
+    new Uint8Array(data as unknown as ArrayLike<number>),
+  );
 }
 
 function hexFromBytes(bytes: Uint8Array): string {

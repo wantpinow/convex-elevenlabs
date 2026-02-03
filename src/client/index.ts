@@ -198,7 +198,7 @@ export class ElevenLabs<
             status: "failed" as const,
             job: { ...job, status: "failed" as const },
           };
-          options.onError?.(ctx, callbackPayload);
+          await options.onError?.(ctx, callbackPayload);
         } else {
           await ctx.runMutation(component.lib.completeJob, {
             requestId: request_id,
@@ -209,7 +209,7 @@ export class ElevenLabs<
             transcription: transcription,
             requestMetadata: webhook_metadata,
           };
-          options.onComplete?.(ctx, callbackPayload);
+          await options.onComplete?.(ctx, callbackPayload);
         }
 
         return new Response(null, { status: 200 });

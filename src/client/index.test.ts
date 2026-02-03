@@ -1,36 +1,23 @@
 import { describe, expect, test } from "vitest";
-import { exposeApi } from "./index.js";
-import { anyApi, type ApiFromModules } from "convex/server";
-import { components, initConvexTest } from "./setup.test.js";
-
-export const { add, list } = exposeApi(components.elevenlabs, {
-  auth: async (ctx, _operation) => {
-    return (await ctx.auth.getUserIdentity())?.subject ?? "anonymous";
-  },
-  baseUrl: "https://pirate.monkeyness.com",
-});
-
-const testApi = (
-  anyApi as unknown as ApiFromModules<{
-    "index.test": {
-      add: typeof add;
-      list: typeof list;
-    };
-  }>
-)["index.test"];
+import { ElevenLabs } from "./index.js";
+import { components } from "./setup.test.js";
 
 describe("client tests", () => {
-  test("should be able to use client", async () => {
-    const t = initConvexTest().withIdentity({
-      subject: "user1",
+  test("ElevenLabs client requires API key", () => {
+    const originalEnv = process.env.ELEVENLABS_API_KEY;
+    delete process.env.ELEVENLABS_API_KEY;
+
+    expect(() => new ElevenLabs(components.elevenlabs)).toThrow(
+      "ELEVENLABS_API_KEY environment variable is not set",
+    );
+
+    process.env.ELEVENLABS_API_KEY = originalEnv;
+  });
+
+  test("ElevenLabs client accepts API key from options", () => {
+    const client = new ElevenLabs(components.elevenlabs, {
+      apiKey: "test-api-key",
     });
-    const targetId = "test-subject-1";
-    await t.mutation(testApi.add, {
-      text: "My first comment",
-      targetId: targetId,
-    });
-    const comments = await t.query(testApi.list, { targetId });
-    expect(comments).toHaveLength(1);
-    expect(comments[0].text).toBe("My first comment");
+    expect(client).toBeDefined();
   });
 });

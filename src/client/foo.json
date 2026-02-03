@@ -1,0 +1,479 @@
+{
+  "type": "speech_to_text_transcription",
+  "event_timestamp": 1770151507,
+  "data": {
+    "request_id": "6681b4700c15441f86081d07ad556dd3",
+    "transcription": {
+      "language_code": "eng",
+      "language_probability": 0.8173669576644897,
+      "text": "With a soft and whispery American accent, I'm the ideal choice for creating ASMR content, meditative guides, or adding an intimate feel to your narrative projects.",
+      "words": [
+        {
+          "text": "With",
+          "start": 0.099,
+          "end": 0.259,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 0.259,
+          "end": 0.299,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "a",
+          "start": 0.299,
+          "end": 0.36,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 0.36,
+          "end": 0.5,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "soft",
+          "start": 0.5,
+          "end": 1.179,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 1.179,
+          "end": 1.219,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "and",
+          "start": 1.22,
+          "end": 1.36,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 1.36,
+          "end": 1.439,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "whispery",
+          "start": 1.439,
+          "end": 1.98,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 1.98,
+          "end": 2.199,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "American",
+          "start": 2.2,
+          "end": 2.719,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 2.719,
+          "end": 2.84,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "accent,",
+          "start": 2.84,
+          "end": 4.139,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 4.139,
+          "end": 4.279,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "I'm",
+          "start": 4.279,
+          "end": 4.46,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 4.46,
+          "end": 4.539,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "the",
+          "start": 4.539,
+          "end": 4.599,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 4.599,
+          "end": 4.759,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "ideal",
+          "start": 4.759,
+          "end": 5.099,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 5.099,
+          "end": 5.239,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "choice",
+          "start": 5.239,
+          "end": 5.719,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 5.719,
+          "end": 6.119,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "for",
+          "start": 6.119,
+          "end": 6.199,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 6.199,
+          "end": 6.299,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "creating",
+          "start": 6.299,
+          "end": 6.879,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 6.879,
+          "end": 7.019,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "ASMR",
+          "start": 7.019,
+          "end": 7.739,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 7.739,
+          "end": 7.879,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "content,",
+          "start": 7.879,
+          "end": 9.02,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 9.02,
+          "end": 9.1,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "meditative",
+          "start": 9.1,
+          "end": 9.64,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 9.64,
+          "end": 9.72,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "guides,",
+          "start": 9.72,
+          "end": 10.359,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 10.359,
+          "end": 11.34,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "or",
+          "start": 11.34,
+          "end": 11.479,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 11.479,
+          "end": 11.579,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "adding",
+          "start": 11.579,
+          "end": 11.88,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 11.88,
+          "end": 11.979,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "an",
+          "start": 11.979,
+          "end": 12.079,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 12.079,
+          "end": 12.199,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "intimate",
+          "start": 12.199,
+          "end": 12.579,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 12.579,
+          "end": 12.699,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "feel",
+          "start": 12.699,
+          "end": 13.159,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 13.159,
+          "end": 13.179,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "to",
+          "start": 13.179,
+          "end": 13.26,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 13.26,
+          "end": 13.319,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "your",
+          "start": 13.319,
+          "end": 13.399,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 13.399,
+          "end": 13.48,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "narrative",
+          "start": 13.48,
+          "end": 13.859,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": " ",
+          "start": 13.859,
+          "end": 13.94,
+          "type": "spacing",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        },
+        {
+          "text": "projects.",
+          "start": 13.94,
+          "end": 14.779,
+          "type": "word",
+          "speaker_id": null,
+          "logprob": 0,
+          "characters": null
+        }
+      ],
+      "channel_index": null,
+      "additional_formats": null,
+      "transcription_id": "zv52yE3ZPJBOXlsAsTI3",
+      "entities": null
+    },
+    "webhook_metadata": null,
+    "character_cost": 8
+  }
+}

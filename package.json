@@ -105,5 +105,8 @@
       "esbuild",
       "@tailwindcss/oxide"
     ]
+  },
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.34.0"
   }
 }

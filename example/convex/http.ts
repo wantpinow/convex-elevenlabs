@@ -11,18 +11,16 @@ const elevenlabs = new ElevenLabs(components.elevenlabs);
 elevenlabs.registerWebhook(http, {
   path: "/elevenlabs/webhook",
   onComplete: async (ctx, result) => {
-    console.log("Transcription completed:", result.transcription_id);
-    console.log("Text:", result.text);
+    console.log("Transcription completed:", result);
 
     // Example: save to your own table
     // await ctx.runMutation(internal.transcriptions.save, {
-    //   transcriptionId: result.transcription_id,
-    //   text: result.text,
+    //   jobId: result.job._id,
+    //   text: result.transcription.text,
     // });
   },
   onError: async (ctx, result) => {
-    console.error("Transcription failed:", result.transcription_id);
-    console.error("Error:", result.error);
+    console.error("Transcription failed:", result);
   },
 });
 

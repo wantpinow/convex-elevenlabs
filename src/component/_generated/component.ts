@@ -27,14 +27,21 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
       completeJob: FunctionReference<
         "mutation",
         "internal",
-        { transcriptionId: string },
+        { requestId: string },
         any,
         Name
       >;
       failJob: FunctionReference<
         "mutation",
         "internal",
-        { error: string; transcriptionId: string },
+        { error: string; requestId: string },
+        any,
+        Name
+      >;
+      getJobByRequestId: FunctionReference<
+        "query",
+        "internal",
+        { requestId: string },
         any,
         Name
       >;
@@ -42,7 +49,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         "action",
         "internal",
         { apiKey: string; diarize?: boolean; url: string; webhookId: string },
-        { jobId: string; requestId: string; transcriptionId: string },
+        { jobId: string },
         Name
       >;
     };

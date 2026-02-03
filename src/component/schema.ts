@@ -17,9 +17,5 @@ export default defineSchema({
     options: v.object({
       diarize: v.optional(v.boolean()),
     }),
-    // Error message (if failed)
-    error: v.optional(v.string()),
-  })
-    .index("by_request_id", ["requestId"])
-    .index("by_transcription_id", ["transcriptionId"]),
+  }).index("by_request_id", ["requestId"]),
 });

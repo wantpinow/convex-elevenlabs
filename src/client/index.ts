@@ -5,25 +5,23 @@ import type {
   HttpRouter,
 } from "convex/server";
 import type { ComponentApi } from "../component/_generated/component.js";
+import type {
+  CompletedJob,
+  FailedJob,
+  SpeechToTextChunkResponseModel,
+} from "../types.js";
+import { internal } from "../component/_generated/api.js";
 
-// ElevenLabs webhook payload type
-export interface TranscriptionWebhookPayload {
-  transcription_id: string;
-  status: "completed" | "failed";
-  // Present when status is "completed"
-  text?: string;
-  language_code?: string;
-  language_probability?: number;
-  words?: Array<{
-    text: string;
-    start: number;
-    end: number;
-    confidence: number;
-    speaker?: string;
-  }>;
-  // Present when status is "failed"
-  error?: string;
-}
+export type TranscriptionCallbackPayloadCompleted = {
+  status: "completed";
+  job: CompletedJob;
+  transcription: SpeechToTextChunkResponseModel;
+};
+
+export type TranscriptionCallbackPayloadFailed = {
+  status: "failed";
+  job: FailedJob;
+};
 
 export class ElevenLabs {
   private readonly apiKey: string;
@@ -113,12 +111,12 @@ export class ElevenLabs {
       /** Called when a transcription completes successfully */
       onComplete?: (
         ctx: HttpActionCtx,
-        result: TranscriptionWebhookPayload,
+        result: TranscriptionCallbackPayloadCompleted,
       ) => Promise<void>;
       /** Called when a transcription fails */
       onError?: (
         ctx: HttpActionCtx,
-        result: TranscriptionWebhookPayload,
+        result: TranscriptionCallbackPayloadFailed,
       ) => Promise<void>;
     },
   ) {
@@ -129,37 +127,61 @@ export class ElevenLabs {
       path,
       method: "POST",
       handler: httpActionGeneric(async (ctx, request) => {
-        const payload = (await request.json()) as TranscriptionWebhookPayload;
+        const payload = await request.json();
 
-        try {
-          if (payload.status === "completed") {
-            // Update job status in component's database
-            await ctx.runMutation(component.lib.completeJob, {
-              transcriptionId: payload.transcription_id,
-            });
-
-            // Call user's onComplete callback
-            if (options.onComplete) {
-              await options.onComplete(ctx, payload);
-            }
-          } else if (payload.status === "failed") {
-            // Update job status in component's database
-            await ctx.runMutation(component.lib.failJob, {
-              transcriptionId: payload.transcription_id,
-              error: payload.error ?? "Unknown error",
-            });
-
-            // Call user's onError callback
-            if (options.onError) {
-              await options.onError(ctx, payload);
-            }
-          }
-
-          return new Response("OK", { status: 200 });
-        } catch (error) {
-          console.error("Webhook handler error:", error);
-          return new Response("Internal error", { status: 500 });
+        // this is messy, but elevenlabs don't provide proper typing
+        // for the webhook payload 😿
+        if (payload.type !== "speech_to_text_transcription") {
+          throw new Error(`Invalid webhook payload type: ${payload.type}`);
         }
+        const {
+          request_id,
+          transcription,
+        }: {
+          request_id?: string;
+          transcription?: SpeechToTextChunkResponseModel;
+        } = payload.data;
+        if (!request_id) {
+          throw new Error(`Invalid payload: request_id is required`);
+        }
+
+        // fetch the job
+        const job = await ctx.runQuery(component.lib.getJobByRequestId, {
+          requestId: request_id,
+        });
+        if (!job) {
+          throw new Error(`Job not found for request ID: ${request_id}`);
+        }
+
+        // fail if the job is not pending
+        if (job.status !== "pending") {
+          throw new Error(`Job is not pending for request ID: ${request_id}`);
+        }
+
+        // consume the response
+        if (!transcription) {
+          await ctx.runMutation(component.lib.failJob, {
+            requestId: payload.data?.transcription_id,
+            error: "Invalid payload",
+          });
+          const callbackPayload = {
+            status: "failed" as const,
+            job: { ...job, status: "failed" as const },
+          };
+          options.onError?.(ctx, callbackPayload);
+        } else {
+          await ctx.runMutation(component.lib.completeJob, {
+            requestId: request_id,
+          });
+          const callbackPayload = {
+            status: "completed" as const,
+            job: { ...job, status: "completed" as const },
+            transcription: transcription,
+          };
+          options.onComplete?.(ctx, callbackPayload);
+        }
+
+        return new Response(null, { status: 200 });
       }),
     });
   }

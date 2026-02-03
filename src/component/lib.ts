@@ -3,8 +3,9 @@ import {
   action,
   mutation,
   internalMutation,
-  internalQuery,
+  query,
 } from "./_generated/server.js";
+import { internal } from "./_generated/api.js";
 
 const ELEVENLABS_API_BASE = "https://api.elevenlabs.io/v1";
 
@@ -51,8 +52,6 @@ export const startTranscription = action({
   },
   returns: v.object({
     jobId: v.string(),
-    requestId: v.string(),
-    transcriptionId: v.string(),
   }),
   handler: async (ctx, args) => {
     const response = (await elevenlabsRequest(args.apiKey, "/speech-to-text", {
@@ -62,8 +61,6 @@ export const startTranscription = action({
       webhook_id: args.webhookId,
       ...(args.diarize !== undefined && { diarize: String(args.diarize) }),
     })) as StartTranscriptionResponse;
-
-    console.log("response", response);
 
     // Store the job in our database
     const jobId = (await ctx.runMutation(internal.lib.createJob, {
@@ -77,8 +74,6 @@ export const startTranscription = action({
 
     return {
       jobId,
-      requestId: response.request_id,
-      transcriptionId: response.transcription_id,
     };
   },
 });
@@ -109,20 +104,16 @@ export const createJob = internalMutation({
 // Mark job as completed (called by webhook handler)
 export const completeJob = mutation({
   args: {
-    transcriptionId: v.string(),
+    requestId: v.string(),
   },
   handler: async (ctx, args) => {
     const job = await ctx.db
       .query("transcriptionJobs")
-      .withIndex("by_transcription_id", (q) =>
-        q.eq("transcriptionId", args.transcriptionId),
-      )
+      .withIndex("by_request_id", (q) => q.eq("requestId", args.requestId))
       .unique();
 
     if (!job) {
-      throw new Error(
-        `Job not found for transcription ID: ${args.transcriptionId}`,
-      );
+      throw new Error(`Job not found for request ID: ${args.requestId}`);
     }
 
     await ctx.db.patch(job._id, {
@@ -136,47 +127,37 @@ export const completeJob = mutation({
 // Mark job as failed (called by webhook handler)
 export const failJob = mutation({
   args: {
-    transcriptionId: v.string(),
+    requestId: v.string(),
     error: v.string(),
   },
   handler: async (ctx, args) => {
     const job = await ctx.db
       .query("transcriptionJobs")
-      .withIndex("by_transcription_id", (q) =>
-        q.eq("transcriptionId", args.transcriptionId),
-      )
+      .withIndex("by_request_id", (q) => q.eq("requestId", args.requestId))
       .unique();
 
     if (!job) {
-      throw new Error(
-        `Job not found for transcription ID: ${args.transcriptionId}`,
-      );
+      throw new Error(`Job not found for request ID: ${args.requestId}`);
     }
 
     await ctx.db.patch(job._id, {
       status: "failed",
-      error: args.error,
     });
 
     return job._id;
   },
 });
 
-// Internal: get job by transcription ID
-export const getJobByTranscriptionId = internalQuery({
+// internal apis
+export const getJobByRequestId = query({
   args: {
-    transcriptionId: v.string(),
+    requestId: v.string(),
   },
   returns: v.any(),
   handler: async (ctx, args) => {
     return await ctx.db
       .query("transcriptionJobs")
-      .withIndex("by_transcription_id", (q) =>
-        q.eq("transcriptionId", args.transcriptionId),
-      )
+      .withIndex("by_request_id", (q) => q.eq("requestId", args.requestId))
       .unique();
   },
 });
-
-// Need to import internal API for running mutations from actions
-import { internal } from "./_generated/api.js";

@@ -6,6 +6,7 @@ import {
   query,
 } from "./_generated/server.js";
 import { internal } from "./_generated/api.js";
+import type { SpeechToTextWebhookResponseModel } from "../types.js";
 
 const ELEVENLABS_API_BASE = "https://api.elevenlabs.io/v1";
 
@@ -35,13 +36,6 @@ async function elevenlabsRequest(
   return await response.json();
 }
 
-// Async transcription response type
-interface StartTranscriptionResponse {
-  request_id: string;
-  transcription_id: string;
-  message: string;
-}
-
 // Start async transcription (returns immediately, webhook fires when done)
 export const startTranscription = action({
   args: {
@@ -60,7 +54,11 @@ export const startTranscription = action({
       webhook: "true",
       webhook_id: args.webhookId,
       ...(args.diarize !== undefined && { diarize: String(args.diarize) }),
-    })) as StartTranscriptionResponse;
+    })) as SpeechToTextWebhookResponseModel;
+
+    if (!response.transcription_id) {
+      throw new Error("Transcription ID not found in response");
+    }
 
     // Store the job in our database
     const jobId = (await ctx.runMutation(internal.lib.createJob, {

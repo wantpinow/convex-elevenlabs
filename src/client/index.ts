@@ -11,11 +11,18 @@ import type {
   SpeechToTextChunkResponseModel,
 } from "../types.js";
 import { verifyElevenLabsSignature } from "../verify.js";
+import {
+  type TranscriptionModelId,
+  type TranscriptionOptions,
+} from "../validators.js";
 
-export type TranscriptionCallbackPayloadCompleted = {
+export type TranscriptionCallbackPayloadCompleted<
+  T extends Record<string, unknown> | null = null,
+> = {
   status: "completed";
   job: CompletedJob;
   transcription: SpeechToTextChunkResponseModel;
+  requestMetadata: T;
 };
 
 export type TranscriptionCallbackPayloadFailed = {
@@ -23,7 +30,9 @@ export type TranscriptionCallbackPayloadFailed = {
   job: FailedJob;
 };
 
-export class ElevenLabs {
+export class ElevenLabs<
+  WebhookMetadata extends Record<string, unknown> | null = null,
+> {
   private readonly apiKey: string;
   private readonly webhookSecret: string;
   private readonly webhookId: string;
@@ -70,13 +79,16 @@ export class ElevenLabs {
     ctx: ActionCtx,
     args: {
       url: string;
-      diarize?: boolean;
+      modelId: TranscriptionModelId;
+      options: TranscriptionOptions<WebhookMetadata>;
     },
   ) {
     return await ctx.runAction(this.component.lib.startTranscription, {
       apiKey: this.apiKey,
       webhookId: this.webhookId,
-      ...args,
+      url: args.url,
+      modelId: args.modelId,
+      options: args.options,
     });
   }
 
@@ -111,7 +123,7 @@ export class ElevenLabs {
       /** Called when a transcription completes successfully */
       onComplete?: (
         ctx: HttpActionCtx,
-        result: TranscriptionCallbackPayloadCompleted,
+        result: TranscriptionCallbackPayloadCompleted<WebhookMetadata>,
       ) => Promise<void>;
       /** Called when a transcription fails */
       onError?: (
@@ -148,9 +160,11 @@ export class ElevenLabs {
         const {
           request_id,
           transcription,
+          webhook_metadata,
         }: {
           request_id?: string;
           transcription?: SpeechToTextChunkResponseModel;
+          webhook_metadata: WebhookMetadata;
         } = payload.data;
         if (!request_id) {
           throw new Error(`Invalid payload: request_id is required`);
@@ -188,6 +202,7 @@ export class ElevenLabs {
             status: "completed" as const,
             job: { ...job, status: "completed" as const },
             transcription: transcription,
+            requestMetadata: webhook_metadata,
           };
           options.onComplete?.(ctx, callbackPayload);
         }

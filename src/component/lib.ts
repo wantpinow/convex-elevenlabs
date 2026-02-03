@@ -7,6 +7,7 @@ import {
 } from "./_generated/server.js";
 import { internal } from "./_generated/api.js";
 import type { SpeechToTextWebhookResponseModel } from "../types.js";
+import { vTranscriptionModelId, vTranscriptionOptions } from "../validators.js";
 
 const ELEVENLABS_API_BASE = "https://api.elevenlabs.io/v1";
 
@@ -42,18 +43,25 @@ export const startTranscription = action({
     apiKey: v.string(),
     webhookId: v.string(),
     url: v.string(),
-    diarize: v.optional(v.boolean()),
+    modelId: vTranscriptionModelId,
+    options: vTranscriptionOptions,
   },
   returns: v.object({
     jobId: v.string(),
   }),
   handler: async (ctx, args) => {
     const response = (await elevenlabsRequest(args.apiKey, "/speech-to-text", {
-      model_id: "scribe_v1",
+      model_id: args.modelId,
       cloud_storage_url: args.url,
       webhook: "true",
       webhook_id: args.webhookId,
-      ...(args.diarize !== undefined && { diarize: String(args.diarize) }),
+      // options, stringified
+      ...(args.options.metadata !== undefined && {
+        webhook_metadata: JSON.stringify(args.options.metadata),
+      }),
+      ...(args.options.diarize !== undefined && {
+        diarize: String(args.options.diarize),
+      }),
     })) as SpeechToTextWebhookResponseModel;
 
     if (!response.transcription_id) {
@@ -65,9 +73,7 @@ export const startTranscription = action({
       requestId: response.request_id,
       transcriptionId: response.transcription_id,
       url: args.url,
-      options: {
-        diarize: args.diarize,
-      },
+      options: args.options,
     })) as string;
 
     return {
@@ -82,9 +88,7 @@ export const createJob = internalMutation({
     requestId: v.string(),
     transcriptionId: v.string(),
     url: v.string(),
-    options: v.object({
-      diarize: v.optional(v.boolean()),
-    }),
+    options: vTranscriptionOptions,
   },
   returns: v.string(),
   handler: async (ctx, args) => {

@@ -48,7 +48,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
       startTranscription: FunctionReference<
         "action",
         "internal",
-        { apiKey: string; diarize?: boolean; url: string; webhookId: string },
+        {
+          apiKey: string;
+          modelId: "scribe_v1" | "scribe_v2";
+          options: { diarize?: boolean; metadata: any };
+          url: string;
+          webhookId: string;
+        },
         { jobId: string },
         Name
       >;

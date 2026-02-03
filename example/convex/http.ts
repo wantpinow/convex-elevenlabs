@@ -4,14 +4,16 @@ import { components } from "./_generated/api";
 
 const http = httpRouter();
 
-// Create the client once - it reads ELEVENLABS_API_KEY from process.env
-const elevenlabs = new ElevenLabs(components.elevenlabs);
+const elevenlabs = new ElevenLabs<{ foo: string }>(components.elevenlabs);
 
 // Register the ElevenLabs webhook handler
 elevenlabs.registerWebhook(http, {
   path: "/elevenlabs/webhook",
   onComplete: async (ctx, result) => {
     console.log("Transcription completed:", result);
+
+    // access the request metadata from the webhook
+    console.log("metadata value:", result.requestMetadata.foo);
 
     // Example: save to your own table
     // await ctx.runMutation(internal.transcriptions.save, {

@@ -160,5 +160,5 @@ Elevenlabs setup:
 # todo
 
 - [ ] more options, correct validators for options
-- [ ] webhook metadata
+- [x] webhook metadata
 - [x] webhook validation

@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { vTranscriptionOptions } from "../validators";
 
 export default defineSchema({
   transcriptionJobs: defineTable({
@@ -14,8 +15,6 @@ export default defineSchema({
     ),
     // Original request params
     url: v.string(),
-    options: v.object({
-      diarize: v.optional(v.boolean()),
-    }),
+    options: vTranscriptionOptions,
   }).index("by_request_id", ["requestId"]),
 });

@@ -1,93 +1,27 @@
-# Convex Component Template
+# Convex ElevenLabs
 
-This is a Convex component, ready to be published on npm.
+[![npm version](https://badge.fury.io/js/convex-elevenlabs.svg)](https://badge.fury.io/js/convex-elevenlabs)
 
-To create your own component:
-
-1. Write code in src/component for your component. Component-specific tables,
-   queries, mutations, and actions go here.
-1. Write code in src/client for the Class that interfaces with the component.
-   This is the bridge your users will access to get information into and out of
-   your component
-1. Write example usage in example/convex/example.ts.
-1. Delete the text in this readme until `---` and flesh out the README.
-1. Publish to npm with `npm run alpha` or `npm run release`.
-
-To develop your component run a dev process in the example project:
-
-```sh
-npm i
-npm run dev
-```
-
-`npm i` will do the install and an initial build. `npm run dev` will start a
-file watcher to re-build the component, as well as the example project frontend
-and backend, which does codegen and installs the component.
-
-Modify the schema and index files in src/component/ to define your component.
-
-Write a client for using this component in src/client/index.ts.
-
-If you won't be adding frontend code (e.g. React components) to this component
-you can delete "./react" references in package.json and "src/react/" directory.
-If you will be adding frontend code, add a peer dependency on React in
-package.json.
-
-### Component Directory structure
-
-```
-.
-├── README.md           documentation of your component
-├── package.json        component name, version number, other metadata
-├── package-lock.json   Components are like libraries, package-lock.json
-│                       is .gitignored and ignored by consumers.
-├── src
-│   ├── component/
-│   │   ├── _generated/ Files here are generated for the component.
-│   │   ├── convex.config.ts  Name your component here and use other components
-│   │   ├── lib.ts    Define functions here and in new files in this directory
-│   │   └── schema.ts   schema specific to this component
-│   ├── client/
-│   │   └── index.ts    Code that needs to run in the app that uses the
-│   │                   component. Generally the app interacts directly with
-│   │                   the component's exposed API (src/component/*).
-│   └── react/          Code intended to be used on the frontend goes here.
-│       │               Your are free to delete this if this component
-│       │               does not provide code.
-│       └── index.ts
-├── example/            example Convex app that uses this component
-│   └── convex/
-│       ├── _generated/       Files here are generated for the example app.
-│       ├── convex.config.ts  Imports and uses this component
-│       ├── myFunctions.ts    Functions that use the component
-│       └── schema.ts         Example app schema
-└── dist/               Publishing artifacts will be created here.
-```
-
----
-
-# Convex Elevenlabs
-
-[![npm version](https://badge.fury.io/js/@example%2Felevenlabs.svg)](https://badge.fury.io/js/@example%2Felevenlabs)
-
-<!-- START: Include on https://convex.dev/components -->
-
-- [ ] What is some compelling syntax as a hook?
-- [ ] Why should you use this component?
-- [ ] Links to docs / other resources?
+A [Convex component](https://convex.dev/components) for async speech-to-text
+transcription using [ElevenLabs](https://elevenlabs.io). Transcriptions are
+processed asynchronously via webhooks, so your functions return immediately
+while ElevenLabs processes the audio in the background.
 
 Found a bug? Feature request?
 [File it here](https://github.com/wantpinow/convex-elevenlabs/issues).
 
 ## Installation
 
-Create a `convex.config.ts` file in your app's `convex/` folder and install the
-component by calling `use`:
+```bash
+npm install convex-elevenlabs
+```
+
+Add the component to your Convex app:
 
 ```ts
 // convex/convex.config.ts
 import { defineApp } from "convex/server";
-import elevenlabs from "convex-elevenlabs/convex.config.js";
+import elevenlabs from "convex-elevenlabs/convex.config";
 
 const app = defineApp();
 app.use(elevenlabs);
@@ -95,70 +29,173 @@ app.use(elevenlabs);
 export default app;
 ```
 
+## ElevenLabs Setup
+
+1. Get your API key from the
+   [ElevenLabs dashboard](https://elevenlabs.io/app/settings/api-keys)
+
+2. Create a webhook in the
+   [ElevenLabs webhooks settings](https://elevenlabs.io/app/settings/webhooks):
+   - Set the URL to
+     `https://<your-convex-deployment>.convex.site/elevenlabs/webhook`
+   - Enable the "Transcription completed" event
+   - Copy the **Webhook ID** and **Webhook Secret**
+
+3. Set environment variables in your Convex dashboard:
+
+```
+ELEVENLABS_API_KEY=your_api_key
+ELEVENLABS_WEBHOOK_ID=your_webhook_id
+ELEVENLABS_WEBHOOK_SECRET=your_webhook_secret
+```
+
 ## Usage
 
+### Initialize the Client
+
 ```ts
+// convex/elevenlabs.ts
+import { ElevenLabs } from "convex-elevenlabs";
 import { components } from "./_generated/api";
 
-export const addComment = mutation({
-  args: { text: v.string(), targetId: v.string() },
+const elevenlabs = new ElevenLabs(components.elevenlabs);
+```
+
+### Start a Transcription
+
+Call `startTranscription` from an action. It returns immediately with a `jobId`
+while ElevenLabs processes the audio asynchronously.
+
+```ts
+import { action } from "./_generated/server";
+import { v } from "convex/values";
+
+export const transcribe = action({
+  args: { url: v.string() },
   handler: async (ctx, args) => {
-    return await ctx.runMutation(components.elevenlabs.lib.add, {
-      text: args.text,
-      targetId: args.targetId,
-      userId: await getAuthUserId(ctx),
+    return await elevenlabs.startTranscription(ctx, {
+      url: args.url,
+      modelId: "scribe_v1",
+      options: {},
     });
   },
 });
 ```
 
-See more example usage in [example.ts](./example/convex/example.ts).
+### Handle Webhook Callbacks
 
-### HTTP Routes
-
-You can register HTTP routes for the component to expose HTTP endpoints:
+Register the webhook handler in your `http.ts` to receive transcription results:
 
 ```ts
+// convex/http.ts
 import { httpRouter } from "convex/server";
-import { registerRoutes } from "convex-elevenlabs";
+import { ElevenLabs } from "convex-elevenlabs";
 import { components } from "./_generated/api";
 
 const http = httpRouter();
+const elevenlabs = new ElevenLabs(components.elevenlabs);
 
-registerRoutes(http, components.elevenlabs, {
-  pathPrefix: "/comments",
+elevenlabs.registerWebhook(http, {
+  path: "/elevenlabs/webhook",
+  onComplete: async (ctx, result) => {
+    console.log("Transcription completed:", result.transcription.text);
+
+    // Save the transcription to your own table
+    // await ctx.runMutation(internal.transcriptions.save, {
+    //   text: result.transcription.text,
+    // });
+  },
+  onError: async (ctx, result) => {
+    console.error("Transcription failed:", result.job);
+  },
 });
 
 export default http;
 ```
 
-This will expose a GET endpoint that returns the most recent comment as JSON.
-The endpoint requires a `targetId` query parameter. See
-[http.ts](./example/convex/http.ts) for a complete example.
+## Typed Metadata
 
-<!-- END: Include on https://convex.dev/components -->
+Pass custom metadata with your transcription request and receive it back in the
+webhook callback with full type safety:
 
-Run the example:
+```ts
+// Define your metadata type when creating the client
+const elevenlabs = new ElevenLabs<{ documentId: string; userId: string }>(
+  components.elevenlabs,
+);
 
-```sh
-npm i
-npm run dev
+// Pass metadata when starting transcription
+await elevenlabs.startTranscription(ctx, {
+  url: args.url,
+  modelId: "scribe_v1",
+  options: {
+    metadata: {
+      documentId: "doc_123",
+      userId: "user_456",
+    },
+  },
+});
+
+// Access typed metadata in the webhook callback
+elevenlabs.registerWebhook(http, {
+  onComplete: async (ctx, result) => {
+    // result.requestMetadata is typed as { documentId: string; userId: string }
+    console.log(result.requestMetadata.documentId);
+  },
+});
 ```
 
-##### WIP
+## Transcription Options
 
-Elevenlabs setup:
+All options are optional:
 
-1. setup code
-2. Setup webhook on Elevenlabs to
-   https://{project-slug}.convex.site/elevenlabs/webhook, check "Transcription
-   completed" event:
+| Option                  | Type                              | Description                                                                            |
+| ----------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
+| `languageCode`          | `string`                          | ISO-639-1/3 language code. Auto-detected if not provided.                              |
+| `diarize`               | `boolean`                         | Annotate which speaker is talking. Default: `false`                                    |
+| `numSpeakers`           | `number`                          | Max speakers in the file (up to 32).                                                   |
+| `timestampsGranularity` | `"none" \| "word" \| "character"` | Timestamp detail level. Default: `"word"`                                              |
+| `diarizationThreshold`  | `number`                          | Speaker diarization threshold (when `diarize=true`).                                   |
+| `tagAudioEvents`        | `boolean`                         | Tag events like (laughter), (footsteps). Default: `true`                               |
+| `temperature`           | `number`                          | Randomness control (0.0 to 2.0).                                                       |
+| `seed`                  | `number`                          | For deterministic sampling (0 to 2147483647).                                          |
+| `useMultiChannel`       | `boolean`                         | Transcribe each audio channel independently. Max 5 channels.                           |
+| `entityDetection`       | `string \| string[]`              | Detect entities: `"all"`, `"pii"`, `"phi"`, `"pci"`, `"other"`, `"offensive_language"` |
+| `keyterms`              | `string[]`                        | Words/phrases to bias transcription towards (max 100 terms).                           |
+| `metadata`              | `object`                          | Custom metadata included in webhook response.                                          |
 
-- Save Webhook ID and Webhook Secret to ELEVENLABS_WEBHOOK_SECRET,
-  ELEVENLABS_WEBHOOK_ID
+### Example with Options
 
-# todo
+```ts
+await elevenlabs.startTranscription(ctx, {
+  url: args.url,
+  modelId: "scribe_v2",
+  options: {
+    diarize: true,
+    numSpeakers: 2,
+    languageCode: "en",
+    entityDetection: ["pii", "phi"],
+    keyterms: ["Convex", "ElevenLabs"],
+  },
+});
+```
 
-- [ ] more options, correct validators for options
-- [x] webhook metadata
-- [x] webhook validation
+## Webhook Response
+
+The `onComplete` callback receives a result object with:
+
+- `status`: `"completed"`
+- `job`: The transcription job record
+- `transcription`: The full transcription result including:
+  - `text`: The transcribed text
+  - `words`: Array of words with timestamps and speaker IDs
+  - `language_code`: Detected language
+  - `language_probability`: Confidence score
+- `requestMetadata`: Your custom metadata (if provided)
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```

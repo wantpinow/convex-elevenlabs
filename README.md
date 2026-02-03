@@ -156,3 +156,9 @@ Elevenlabs setup:
 
 - Save Webhook ID and Webhook Secret to ELEVENLABS_WEBHOOK_SECRET,
   ELEVENLABS_WEBHOOK_ID
+
+# todo
+
+- [ ] more options, correct validators for options
+- [ ] webhook metadata
+- [x] webhook validation

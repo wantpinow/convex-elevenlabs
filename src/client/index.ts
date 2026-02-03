@@ -10,7 +10,7 @@ import type {
   FailedJob,
   SpeechToTextChunkResponseModel,
 } from "../types.js";
-import { internal } from "../component/_generated/api.js";
+import { verifyElevenLabsSignature } from "../verify.js";
 
 export type TranscriptionCallbackPayloadCompleted = {
   status: "completed";
@@ -127,7 +127,18 @@ export class ElevenLabs {
       path,
       method: "POST",
       handler: httpActionGeneric(async (ctx, request) => {
-        const payload = await request.json();
+        // verify the signature
+        const signature = request.headers.get("elevenlabs-signature");
+        if (!signature) {
+          return new Response("Missing signature", { status: 401 });
+        }
+        const payloadText = await request.text();
+        await verifyElevenLabsSignature({
+          rawBody: payloadText,
+          signatureHeader: signature,
+          secret: this.webhookSecret,
+        });
+        const payload = JSON.parse(payloadText);
 
         // this is messy, but elevenlabs don't provide proper typing
         // for the webhook payload 😿

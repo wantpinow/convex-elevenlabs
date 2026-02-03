@@ -75,10 +75,13 @@ export class ElevenLabs<
   }
 
   // Start transcription - returns immediately, webhook fires when done
+  // Accepts either a URL or file bytes (but not both)
   async startTranscription(
     ctx: ActionCtx,
-    args: {
-      url: string;
+    args: (
+      | { url: string; file?: never; fileName?: never }
+      | { url?: never; file: ArrayBuffer; fileName: string }
+    ) & {
       modelId: TranscriptionModelId;
       options: TranscriptionOptions<WebhookMetadata>;
     },
@@ -87,6 +90,8 @@ export class ElevenLabs<
       apiKey: this.apiKey,
       webhookId: this.webhookId,
       url: args.url,
+      file: args.file,
+      fileName: args.fileName,
       modelId: args.modelId,
       options: args.options,
     });

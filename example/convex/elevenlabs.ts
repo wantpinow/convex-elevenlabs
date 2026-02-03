@@ -5,7 +5,7 @@ import { v } from "convex/values";
 
 const elevenlabs = new ElevenLabs<{ foo: string }>(components.elevenlabs);
 
-// Start transcription - returns immediately, webhook fires when done
+// Start transcription from URL - returns immediately, webhook fires when done
 export const startTranscription = action({
   args: {
     url: v.string(),
@@ -14,6 +14,27 @@ export const startTranscription = action({
   handler: async (ctx, args) => {
     return await elevenlabs.startTranscription(ctx, {
       url: args.url,
+      modelId: "scribe_v1",
+      options: {
+        diarize: true,
+        metadata: {
+          foo: "bar",
+        },
+      },
+    });
+  },
+});
+
+// Start transcription from file - returns immediately, webhook fires when done
+export const startTranscriptionFromFile = action({
+  args: {
+    file: v.bytes(),
+    fileName: v.string(),
+  },
+  handler: async (ctx, args) => {
+    return await elevenlabs.startTranscription(ctx, {
+      file: args.file,
+      fileName: args.fileName,
       modelId: "scribe_v1",
       options: {
         diarize: true,

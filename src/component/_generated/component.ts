@@ -50,6 +50,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         "internal",
         {
           apiKey: string;
+          file?: ArrayBuffer;
+          fileName?: string;
           modelId: "scribe_v1" | "scribe_v2";
           options: {
             diarizationThreshold?: number;
@@ -74,7 +76,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             timestampsGranularity?: "none" | "word" | "character";
             useMultiChannel?: boolean;
           };
-          url: string;
+          url?: string;
           webhookId: string;
         },
         { jobId: string },

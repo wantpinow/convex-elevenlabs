@@ -13,8 +13,9 @@ export default defineSchema({
       v.literal("completed"),
       v.literal("failed"),
     ),
-    // Original request params
-    url: v.string(),
+    // Original request params - either url or fileName is provided
+    url: v.optional(v.string()),
+    fileName: v.optional(v.string()),
     options: vTranscriptionOptions,
   }).index("by_request_id", ["requestId"]),
 });

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import {
   action,
   mutation,
@@ -11,17 +11,80 @@ import { vTranscriptionModelId, vTranscriptionOptions } from "../validators.js";
 
 const ELEVENLABS_API_BASE = "https://api.elevenlabs.io/v1";
 
-async function elevenlabsRequest(
+// Helper to build transcription options for API request
+function buildTranscriptionOptions(
+  opts: Infer<typeof vTranscriptionOptions>,
+): Record<string, string> {
+  return {
+    ...(opts.languageCode !== undefined && {
+      language_code: opts.languageCode,
+    }),
+    ...(opts.tagAudioEvents !== undefined && {
+      tag_audio_events: String(opts.tagAudioEvents),
+    }),
+    ...(opts.numSpeakers !== undefined && {
+      num_speakers: String(opts.numSpeakers),
+    }),
+    ...(opts.timestampsGranularity !== undefined && {
+      timestamps_granularity: opts.timestampsGranularity,
+    }),
+    ...(opts.diarize !== undefined && {
+      diarize: String(opts.diarize),
+    }),
+    ...(opts.diarizationThreshold !== undefined && {
+      diarization_threshold: String(opts.diarizationThreshold),
+    }),
+    ...(opts.temperature !== undefined && {
+      temperature: String(opts.temperature),
+    }),
+    ...(opts.seed !== undefined && {
+      seed: String(opts.seed),
+    }),
+    ...(opts.useMultiChannel !== undefined && {
+      use_multi_channel: String(opts.useMultiChannel),
+    }),
+    ...(opts.entityDetection !== undefined && {
+      entity_detection: Array.isArray(opts.entityDetection)
+        ? JSON.stringify(opts.entityDetection)
+        : opts.entityDetection,
+    }),
+    ...(opts.keyterms !== undefined && {
+      keyterms: JSON.stringify(opts.keyterms),
+    }),
+    ...(opts.metadata !== undefined && {
+      webhook_metadata: JSON.stringify(opts.metadata),
+    }),
+  };
+}
+
+async function elevenlabsTranscriptionRequest(
   apiKey: string,
-  endpoint: string,
-  body: Record<string, string>,
-): Promise<unknown> {
+  webhookId: string,
+  modelId: string,
+  source: { url: string } | { file: ArrayBuffer; fileName: string },
+  transcriptionOptions: Record<string, string>,
+): Promise<SpeechToTextWebhookResponseModel> {
   const formData = new FormData();
-  for (const [key, value] of Object.entries(body)) {
+
+  // Add the source (either URL or file)
+  if ("url" in source) {
+    formData.append("cloud_storage_url", source.url);
+  } else {
+    const blob = new Blob([source.file]);
+    formData.append("file", blob, source.fileName);
+  }
+
+  // Add required fields
+  formData.append("model_id", modelId);
+  formData.append("webhook", "true");
+  formData.append("webhook_id", webhookId);
+
+  // Add transcription options
+  for (const [key, value] of Object.entries(transcriptionOptions)) {
     formData.append(key, value);
   }
 
-  const response = await fetch(`${ELEVENLABS_API_BASE}${endpoint}`, {
+  const response = await fetch(`${ELEVENLABS_API_BASE}/speech-to-text`, {
     method: "POST",
     headers: {
       "xi-api-key": apiKey,
@@ -34,15 +97,19 @@ async function elevenlabsRequest(
     throw new Error(`ElevenLabs API error (${response.status}): ${errorText}`);
   }
 
-  return await response.json();
+  return (await response.json()) as SpeechToTextWebhookResponseModel;
 }
 
 // Start async transcription (returns immediately, webhook fires when done)
+// Accepts either a URL or file bytes (but not both)
 export const startTranscription = action({
   args: {
     apiKey: v.string(),
     webhookId: v.string(),
-    url: v.string(),
+    // Source: either url OR file+fileName (exactly one required)
+    url: v.optional(v.string()),
+    file: v.optional(v.bytes()),
+    fileName: v.optional(v.string()),
     modelId: vTranscriptionModelId,
     options: vTranscriptionOptions,
   },
@@ -50,52 +117,37 @@ export const startTranscription = action({
     jobId: v.string(),
   }),
   handler: async (ctx, args) => {
+    // Validate: exactly one of url or file must be provided
+    const hasUrl = args.url !== undefined;
+    const hasFile = args.file !== undefined;
+
+    if (hasUrl && hasFile) {
+      throw new Error(
+        "Cannot provide both 'url' and 'file'. Choose one source.",
+      );
+    }
+    if (!hasUrl && !hasFile) {
+      throw new Error("Must provide either 'url' or 'file' as source.");
+    }
+    if (hasFile && !args.fileName) {
+      throw new Error("'fileName' is required when providing 'file'.");
+    }
+
     const opts = args.options;
-    const response = (await elevenlabsRequest(args.apiKey, "/speech-to-text", {
-      model_id: args.modelId,
-      cloud_storage_url: args.url,
-      webhook: "true",
-      webhook_id: args.webhookId,
-      // options, stringified
-      ...(opts.languageCode !== undefined && {
-        language_code: opts.languageCode,
-      }),
-      ...(opts.tagAudioEvents !== undefined && {
-        tag_audio_events: String(opts.tagAudioEvents),
-      }),
-      ...(opts.numSpeakers !== undefined && {
-        num_speakers: String(opts.numSpeakers),
-      }),
-      ...(opts.timestampsGranularity !== undefined && {
-        timestamps_granularity: opts.timestampsGranularity,
-      }),
-      ...(opts.diarize !== undefined && {
-        diarize: String(opts.diarize),
-      }),
-      ...(opts.diarizationThreshold !== undefined && {
-        diarization_threshold: String(opts.diarizationThreshold),
-      }),
-      ...(opts.temperature !== undefined && {
-        temperature: String(opts.temperature),
-      }),
-      ...(opts.seed !== undefined && {
-        seed: String(opts.seed),
-      }),
-      ...(opts.useMultiChannel !== undefined && {
-        use_multi_channel: String(opts.useMultiChannel),
-      }),
-      ...(opts.entityDetection !== undefined && {
-        entity_detection: Array.isArray(opts.entityDetection)
-          ? JSON.stringify(opts.entityDetection)
-          : opts.entityDetection,
-      }),
-      ...(opts.keyterms !== undefined && {
-        keyterms: JSON.stringify(opts.keyterms),
-      }),
-      ...(opts.metadata !== undefined && {
-        webhook_metadata: JSON.stringify(opts.metadata),
-      }),
-    })) as SpeechToTextWebhookResponseModel;
+    const transcriptionOptions = buildTranscriptionOptions(opts);
+
+    // Build source object
+    const source = hasUrl
+      ? { url: args.url! }
+      : { file: args.file!, fileName: args.fileName! };
+
+    const response = await elevenlabsTranscriptionRequest(
+      args.apiKey,
+      args.webhookId,
+      args.modelId,
+      source,
+      transcriptionOptions,
+    );
 
     if (!response.transcription_id) {
       throw new Error("Transcription ID not found in response");
@@ -106,6 +158,7 @@ export const startTranscription = action({
       requestId: response.request_id,
       transcriptionId: response.transcription_id,
       url: args.url,
+      fileName: args.fileName,
       options: args.options,
     })) as string;
 
@@ -120,7 +173,8 @@ export const createJob = internalMutation({
   args: {
     requestId: v.string(),
     transcriptionId: v.string(),
-    url: v.string(),
+    url: v.optional(v.string()),
+    fileName: v.optional(v.string()),
     options: vTranscriptionOptions,
   },
   returns: v.string(),
@@ -130,6 +184,7 @@ export const createJob = internalMutation({
       transcriptionId: args.transcriptionId,
       status: "pending",
       url: args.url,
+      fileName: args.fileName,
       options: args.options,
     });
     return jobId;

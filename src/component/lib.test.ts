@@ -46,6 +46,37 @@ describe("component lib", () => {
       });
     });
 
+    test("creates a job from file (with fileName instead of url)", async () => {
+      const t = initConvexTest();
+
+      const jobId = await t.mutation(internal.lib.createJob, {
+        requestId: "req_file_123",
+        transcriptionId: "trans_file_456",
+        fileName: "interview.mp3",
+        options: {
+          diarize: true,
+        },
+      });
+
+      expect(jobId).toBeDefined();
+
+      const job = await t.run(async (ctx) => {
+        return await ctx.db
+          .query("transcriptionJobs")
+          .withIndex("by_request_id", (q) => q.eq("requestId", "req_file_123"))
+          .unique();
+      });
+
+      expect(job).toMatchObject({
+        requestId: "req_file_123",
+        transcriptionId: "trans_file_456",
+        status: "pending",
+        fileName: "interview.mp3",
+        options: { diarize: true },
+      });
+      expect(job?.url).toBeUndefined();
+    });
+
     test("creates job with all options", async () => {
       const t = initConvexTest();
 

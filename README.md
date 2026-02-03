@@ -63,14 +63,17 @@ const elevenlabs = new ElevenLabs(components.elevenlabs);
 
 ### Start a Transcription
 
-Call `startTranscription` from an action. It returns immediately with a `jobId`
-while ElevenLabs processes the audio asynchronously.
+Call `startTranscription` from an action with either a URL or file bytes. It
+returns immediately with a `jobId` while ElevenLabs processes the audio
+asynchronously.
+
+**From URL:**
 
 ```ts
 import { action } from "./_generated/server";
 import { v } from "convex/values";
 
-export const transcribe = action({
+export const transcribeFromUrl = action({
   args: { url: v.string() },
   handler: async (ctx, args) => {
     return await elevenlabs.startTranscription(ctx, {
@@ -81,6 +84,29 @@ export const transcribe = action({
   },
 });
 ```
+
+**From file:**
+
+```ts
+export const transcribeFromFile = action({
+  args: {
+    file: v.bytes(),
+    fileName: v.string(),
+  },
+  handler: async (ctx, args) => {
+    return await elevenlabs.startTranscription(ctx, {
+      file: args.file,
+      fileName: args.fileName,
+      modelId: "scribe_v1",
+      options: {},
+    });
+  },
+});
+```
+
+When using file upload, the file is sent directly to ElevenLabs and is not
+stored in your Convex database. Supported formats include MP3, WAV, M4A, MP4,
+and other major audio/video formats. Maximum file size is 3GB.
 
 ### Handle Webhook Callbacks
 

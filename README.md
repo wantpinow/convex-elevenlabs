@@ -219,6 +219,56 @@ The `onComplete` callback receives a result object with:
   - `language_probability`: Confidence score
 - `requestMetadata`: Your custom metadata (if provided)
 
+## Using with Convex Workflows
+
+This component integrates with
+[@convex-dev/workflow](https://www.convex.dev/components/workflow) using
+`awaitEvent` to pause a workflow until transcription completes.
+
+**1. Type your metadata to include the event ID:**
+
+```ts
+type TranscriptionMetadata = { eventId: string };
+const elevenlabs = new ElevenLabs<TranscriptionMetadata>(components.elevenlabs);
+```
+
+**2. In your workflow, create an event and pass its ID via metadata:**
+
+```ts
+const eventId = await workflow.createEvent(ctx, {
+  name: "transcriptionComplete",
+  workflowId: ctx.workflowId,
+});
+
+// Start transcription, passing the event ID in metadata
+await ctx.runAction(internal.example.startTranscription, {
+  url: args.audioUrl,
+  eventId,
+});
+
+// Workflow pauses here until the webhook sends the event
+const result = await ctx.awaitEvent({ id: eventId });
+```
+
+**3. In the webhook callback, send the event to resume the workflow:**
+
+```ts
+elevenlabs.registerWebhook(http, {
+  onComplete: async (ctx, result) => {
+    await workflow.sendEvent(ctx, {
+      id: result.requestMetadata.eventId,
+      value: {
+        text: result.transcription.text,
+        languageCode: result.transcription.language_code,
+      },
+    });
+  },
+});
+```
+
+This pattern allows transcription to run asynchronously while the workflow
+durably waits, surviving server restarts.
+
 ## Local Development
 
 ```bash

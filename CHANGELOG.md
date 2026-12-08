@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - Add `scribe_v3` to supported transcription model IDs
 

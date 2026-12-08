@@ -52,7 +52,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           apiKey: string;
           file?: ArrayBuffer;
           fileName?: string;
-          modelId: "scribe_v1" | "scribe_v2";
+          modelId: "scribe_v1" | "scribe_v2" | "scribe_v3";
           options: {
             diarizationThreshold?: number;
             diarize?: boolean;

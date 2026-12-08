@@ -3,6 +3,7 @@ import { v, type Infer } from "convex/values";
 export const vTranscriptionModelId = v.union(
   v.literal("scribe_v1"),
   v.literal("scribe_v2"),
+  v.literal("scribe_v3"),
 );
 
 export type TranscriptionModelId = Infer<typeof vTranscriptionModelId>;

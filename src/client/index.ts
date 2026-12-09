@@ -28,6 +28,8 @@ export type TranscriptionCallbackPayloadCompleted<
 export type TranscriptionCallbackPayloadFailed = {
   status: "failed";
   job: FailedJob;
+  /** Why it failed, e.g. ElevenLabs' `error_message` from a `webhook_error` payload */
+  error: string;
 };
 
 export class ElevenLabs<
@@ -165,15 +167,25 @@ export class ElevenLabs<
 
         // this is messy, but elevenlabs don't provide proper typing
         // for the webhook payload 😿
-        const {
-          request_id,
-          transcription,
-          webhook_metadata,
-        }: {
+        // Transcription results nest their fields under `data`; error
+        // payloads ("webhook_error") put them at the top level, e.g.
+        // { type, error_message, request_id, webhook_metadata }.
+        const data: {
           request_id?: string;
           transcription?: SpeechToTextChunkResponseModel;
-          webhook_metadata: WebhookMetadata;
+          webhook_metadata?: WebhookMetadata;
         } = payload.data ?? {};
+        const request_id: string | undefined =
+          data.request_id ?? payload.request_id;
+        const transcription = data.transcription;
+        const webhook_metadata = (data.webhook_metadata ??
+          payload.webhook_metadata) as WebhookMetadata;
+        const errorMessage: string =
+          typeof payload.error_message === "string"
+            ? payload.error_message
+            : payload.type !== "speech_to_text_transcription"
+              ? `Webhook type: ${payload.type}`
+              : "Invalid payload";
 
         if (payload.type !== "speech_to_text_transcription") {
           // e.g. "webhook_error", sent when a transcription fails
@@ -212,14 +224,12 @@ export class ElevenLabs<
         if (payload.type !== "speech_to_text_transcription" || !transcription) {
           await ctx.runMutation(component.lib.failJob, {
             requestId: request_id,
-            error:
-              payload.type !== "speech_to_text_transcription"
-                ? `Webhook type: ${payload.type}`
-                : "Invalid payload",
+            error: errorMessage,
           });
           const callbackPayload = {
             status: "failed" as const,
             job: { ...job, status: "failed" as const },
+            error: errorMessage,
           };
           await options.onError?.(ctx, callbackPayload);
         } else {

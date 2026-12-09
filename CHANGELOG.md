@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- Read `request_id`, `webhook_metadata` and `error_message` from the top level of
+  `webhook_error` payloads, where ElevenLabs puts them, so failed transcriptions
+  mark their job failed instead of being ignored.
+- `onError` callbacks now receive `error`, the reason the transcription failed.
+
 ## 0.1.2
 
 - Webhook handler acknowledges unusable payloads (e.g. `webhook_error`, unknown

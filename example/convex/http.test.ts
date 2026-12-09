@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { initConvexTest } from "./setup.test.js";
+import { components } from "./_generated/api.js";
 
 // Helper to create a valid ElevenLabs webhook signature
 async function createSignature(
@@ -182,6 +183,48 @@ describe("HTTP webhook integration", () => {
       body,
     });
     expect(response.status).toBe(200);
+  });
+
+  test("webhook_error with top-level request_id fails the pending job", async () => {
+    const t = initConvexTest();
+
+    await t.mutation(
+      // createJob is internal to the component; fine to call from tests
+      (components.elevenlabs.lib as any).createJob,
+      {
+        requestId: "req_concurrency",
+        transcriptionId: "tr_1",
+        url: "https://example.com/a.mp3",
+        options: {},
+      },
+    );
+
+    // Shape of a real ElevenLabs error delivery
+    const payload = {
+      type: "webhook_error",
+      event_timestamp: null,
+      error_message: "Too many concurrent requests.",
+      request_id: "req_concurrency",
+      webhook_metadata: { foo: "bar" },
+    };
+    const body = JSON.stringify(payload);
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = await createSignature(WEBHOOK_SECRET, timestamp, body);
+
+    const response = await t.fetch("/elevenlabs/webhook", {
+      method: "POST",
+      headers: {
+        "elevenlabs-signature": signature,
+      },
+      body,
+    });
+    expect(response.status).toBe(200);
+
+    const job = await t.query(components.elevenlabs.lib.getJobByRequestId, {
+      requestId: "req_concurrency",
+    });
+    expect(job?.status).toBe("failed");
   });
 
   test("webhook with valid signature and payload type checks for job", async () => {

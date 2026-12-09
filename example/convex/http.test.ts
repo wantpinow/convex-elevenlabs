@@ -150,16 +150,38 @@ describe("HTTP webhook integration", () => {
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = await createSignature(WEBHOOK_SECRET, timestamp, body);
 
-    // Should pass signature verification but fail on payload type
-    await expect(
-      t.fetch("/elevenlabs/webhook", {
-        method: "POST",
-        headers: {
-          "elevenlabs-signature": signature,
-        },
-        body,
-      }),
-    ).rejects.toThrow("Invalid webhook payload type: some_other_event_type");
+    // Passes signature verification; unusable payloads are acknowledged
+    // with a 200 so ElevenLabs doesn't auto-disable the webhook
+    const response = await t.fetch("/elevenlabs/webhook", {
+      method: "POST",
+      headers: {
+        "elevenlabs-signature": signature,
+      },
+      body,
+    });
+    expect(response.status).toBe(200);
+  });
+
+  test("webhook_error payloads are acknowledged with 200", async () => {
+    const t = initConvexTest();
+
+    const payload = {
+      type: "webhook_error",
+      data: { request_id: "non_existent_job" },
+    };
+    const body = JSON.stringify(payload);
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = await createSignature(WEBHOOK_SECRET, timestamp, body);
+
+    const response = await t.fetch("/elevenlabs/webhook", {
+      method: "POST",
+      headers: {
+        "elevenlabs-signature": signature,
+      },
+      body,
+    });
+    expect(response.status).toBe(200);
   });
 
   test("webhook with valid signature and payload type checks for job", async () => {
@@ -183,15 +205,14 @@ describe("HTTP webhook integration", () => {
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = await createSignature(WEBHOOK_SECRET, timestamp, body);
 
-    // Should fail because job doesn't exist
-    await expect(
-      t.fetch("/elevenlabs/webhook", {
-        method: "POST",
-        headers: {
-          "elevenlabs-signature": signature,
-        },
-        body,
-      }),
-    ).rejects.toThrow("Job not found for request ID: non_existent_job");
+    // Unknown jobs are logged and acknowledged rather than failing
+    const response = await t.fetch("/elevenlabs/webhook", {
+      method: "POST",
+      headers: {
+        "elevenlabs-signature": signature,
+      },
+      body,
+    });
+    expect(response.status).toBe(200);
   });
 });

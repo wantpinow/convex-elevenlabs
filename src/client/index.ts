@@ -157,11 +157,14 @@ export class ElevenLabs<
         });
         const payload = JSON.parse(payloadText);
 
+        // Once the signature is verified, never answer with a 5xx for a
+        // payload we can't use: ElevenLabs auto-disables webhooks that keep
+        // failing, and then every later delivery (successes included) is lost.
+        // Anything we can't act on is logged and acknowledged with a 200.
+        const ok = () => new Response(null, { status: 200 });
+
         // this is messy, but elevenlabs don't provide proper typing
         // for the webhook payload 😿
-        if (payload.type !== "speech_to_text_transcription") {
-          throw new Error(`Invalid webhook payload type: ${payload.type}`);
-        }
         const {
           request_id,
           transcription,
@@ -170,9 +173,20 @@ export class ElevenLabs<
           request_id?: string;
           transcription?: SpeechToTextChunkResponseModel;
           webhook_metadata: WebhookMetadata;
-        } = payload.data;
+        } = payload.data ?? {};
+
+        if (payload.type !== "speech_to_text_transcription") {
+          // e.g. "webhook_error", sent when a transcription fails
+          console.warn(
+            `[convex-elevenlabs] Received webhook of type "${payload.type}":`,
+            payloadText.slice(0, 2000),
+          );
+        }
         if (!request_id) {
-          throw new Error(`Invalid payload: request_id is required`);
+          console.warn(
+            `[convex-elevenlabs] Ignoring webhook without request_id (type "${payload.type}")`,
+          );
+          return ok();
         }
 
         // fetch the job
@@ -180,19 +194,28 @@ export class ElevenLabs<
           requestId: request_id,
         });
         if (!job) {
-          throw new Error(`Job not found for request ID: ${request_id}`);
+          console.warn(
+            `[convex-elevenlabs] Ignoring webhook: job not found for request ID ${request_id}`,
+          );
+          return ok();
         }
 
-        // fail if the job is not pending
+        // already handled (e.g. a retried delivery)
         if (job.status !== "pending") {
-          throw new Error(`Job is not pending for request ID: ${request_id}`);
+          console.warn(
+            `[convex-elevenlabs] Ignoring webhook: job for request ID ${request_id} is already ${job.status}`,
+          );
+          return ok();
         }
 
         // consume the response
-        if (!transcription) {
+        if (payload.type !== "speech_to_text_transcription" || !transcription) {
           await ctx.runMutation(component.lib.failJob, {
-            requestId: payload.data?.transcription_id,
-            error: "Invalid payload",
+            requestId: request_id,
+            error:
+              payload.type !== "speech_to_text_transcription"
+                ? `Webhook type: ${payload.type}`
+                : "Invalid payload",
           });
           const callbackPayload = {
             status: "failed" as const,
@@ -212,7 +235,7 @@ export class ElevenLabs<
           await options.onComplete?.(ctx, callbackPayload);
         }
 
-        return new Response(null, { status: 200 });
+        return ok();
       }),
     });
   }
